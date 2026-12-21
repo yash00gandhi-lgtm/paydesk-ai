@@ -1,0 +1,15 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: paydesk_db
+    environment:
+      POSTGRES_USER: paydesk
+      POSTGRES_PASSWORD: paydesk123
+      POSTGRES_DB: paydesk
+    ports:
+      - "5433:5432"
+    volumes:
+      - paydesk_data:/var/lib/postgresql/data
+
+volumes:
+  paydesk_data:
