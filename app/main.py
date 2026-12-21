@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy import extract
+from sqlalchemy.orm import Session 
 from pydantic import BaseModel
 from .llm import ask_llm
 

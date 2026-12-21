@@ -11,5 +11,16 @@ services:
     volumes:
       - paydesk_data:/var/lib/postgresql/data
 
+  api:
+    build: .
+    container_name: paydesk_api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://paydesk:paydesk123@db:5432/paydesk
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
 volumes:
   paydesk_data:
