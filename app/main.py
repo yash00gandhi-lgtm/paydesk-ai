@@ -1,5 +1,5 @@
-from fastapi import FastAPI, Depends
-from sqlalchemy.orm import Session
+from fastapi import FastAPI, Depends, HTTPException
+from sqlalchemy import extract
 from pydantic import BaseModel
 
 from . import models
@@ -59,3 +59,33 @@ def mark_attendance(data: AttendanceIn, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(row)
     return row
+
+@app.get("/salary/{employee_id}")
+def calculate_salary(employee_id: int, year: int, month: int, db: Session = Depends(get_db)):
+    emp = db.query(models.Employee).filter(models.Employee.id == employee_id).first()
+    if not emp:
+        raise HTTPException(status_code=404, detail="Employee not found")
+
+    rows = db.query(models.Attendance).filter(
+        models.Attendance.employee_id == employee_id,
+        extract("year", models.Attendance.date) == year,
+        extract("month", models.Attendance.date) == month,
+    ).all()
+
+    present = sum(1 for r in rows if r.status == "present")
+    half = sum(1 for r in rows if r.status == "half-day")
+    overtime = sum(r.overtime_hours or 0 for r in rows)
+
+    per_day = emp.monthly_salary / 30
+    paid_days = present + 0.5 * half
+    base_pay = per_day * paid_days
+    overtime_pay = (per_day / 8) * overtime * 2
+
+    return {
+        "employee": emp.name,
+        "paid_days": paid_days,
+        "overtime_hours": overtime,
+        "base_pay": round(base_pay, 2),
+        "overtime_pay": round(overtime_pay, 2),
+        "total": round(base_pay + overtime_pay, 2),
+    }
