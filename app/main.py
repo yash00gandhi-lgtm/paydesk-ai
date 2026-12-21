@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from sqlalchemy import extract
 from pydantic import BaseModel
+from .llm import ask_llm
 
 from . import models
 from .database import engine, SessionLocal
@@ -89,3 +90,21 @@ def calculate_salary(employee_id: int, year: int, month: int, db: Session = Depe
         "overtime_pay": round(overtime_pay, 2),
         "total": round(base_pay + overtime_pay, 2),
     }
+
+class AskIn(BaseModel):
+    question: str
+    year: int
+    month: int
+
+
+@app.post("/ask")
+def ask(data: AskIn, db: Session = Depends(get_db)):
+    employees = db.query(models.Employee).all()
+    summary = [calculate_salary(e.id, data.year, data.month, db) for e in employees]
+    system = (
+        "तुम PayDesk AI हो, छोटे बिज़नेस मालिक के असिस्टेंट। "
+        "सिर्फ़ नीचे दिए डेटा से, सरल हिंदी में जवाब दो। "
+        "डेटा में जवाब न हो तो साफ़ बोलो कि पता नहीं। "
+        f"डेटा: {summary}"
+    )
+    return {"answer": ask_llm(system, data.question)}
