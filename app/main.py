@@ -3,6 +3,7 @@ from sqlalchemy import extract
 from sqlalchemy.orm import Session 
 from pydantic import BaseModel
 from .llm import ask_llm
+from .rag import search_rules
 
 from . import models
 from .database import engine, SessionLocal
@@ -102,10 +103,12 @@ class AskIn(BaseModel):
 def ask(data: AskIn, db: Session = Depends(get_db)):
     employees = db.query(models.Employee).all()
     summary = [calculate_salary(e.id, data.year, data.month, db) for e in employees]
+    rules = search_rules(data.question)
     system = (
         "तुम PayDesk AI हो, छोटे बिज़नेस मालिक के असिस्टेंट। "
-        "सिर्फ़ नीचे दिए डेटा से, सरल हिंदी में जवाब दो। "
-        "डेटा में जवाब न हो तो साफ़ बोलो कि पता नहीं। "
-        f"डेटा: {summary}"
+        "सिर्फ़ नीचे दिए सैलरी डेटा और श्रम नियमों से, सरल हिंदी में जवाब दो। "
+        "जवाब न मिले तो साफ़ बोलो कि पता नहीं। "
+        f"सैलरी डेटा: {summary} "
+        f"श्रम नियम: {rules}"
     )
     return {"answer": ask_llm(system, data.question)}
