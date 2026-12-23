@@ -1,4 +1,7 @@
+from pathlib import Path
+# from fastapi.responses import FileResponse
 from fastapi import FastAPI, Depends, HTTPException
+from fastapi.responses import FileResponse
 from sqlalchemy import extract
 from sqlalchemy.orm import Session 
 from pydantic import BaseModel
@@ -117,3 +120,10 @@ def ask(data: AskIn, db: Session = Depends(get_db)):
         "answer": ask_llm(system, data.question),
         "sources": [{"topic": r["topic"], "distance": r["distance"]} for r in rules],
     }
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(STATIC_DIR / "index.html")

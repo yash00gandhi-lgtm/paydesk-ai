@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayDesk AI</title>
+<style>
+:root{--ink:#14211f;--teal:#0f3d3a;--teal2:#1c5d57;--gold:#f4b400;--bg:#f2f5f4;--line:#d9e2e0;--mute:#5d6f6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI","Nirmala UI","Noto Sans Devanagari",system-ui,sans-serif;line-height:1.6;display:flex;flex-direction:column;height:100vh;height:100dvh}
+.wrap{max-width:760px;margin:0 auto;width:100%}
+header{background:var(--teal);color:#fff;padding:14px 18px;border-bottom:4px solid var(--gold)}
+h1{margin:0;font-size:1.35rem;font-weight:650}
+header p{margin:2px 0 0;color:#bcd5d1;font-size:.9rem}
+.when{display:flex;gap:8px;margin-top:10px;align-items:center;font-size:.85rem;color:#bcd5d1}
+select{background:#164d49;color:#fff;border:1px solid #2f6b66;border-radius:8px;padding:4px 8px;font:inherit}
+#chat{flex:1;overflow-y:auto;padding:16px 18px}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{margin-left:auto;background:var(--teal2);color:#fff;border-bottom-right-radius:4px}
+.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.wait{color:var(--mute);font-style:italic;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.src{margin-top:8px;font-size:.8rem;color:var(--mute);white-space:normal}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:1px 10px;margin:3px 4px 0 0;background:#f7faf9}
+#hint{text-align:center;color:var(--mute);margin-top:6vh}
+#hint h2{color:var(--ink);font-size:1.15rem;margin:0 0 4px}
+.sug{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.sug button{background:#fff;border:1px solid var(--line);border-radius:20px;padding:7px 14px;font:inherit;font-size:.9rem;color:var(--teal);cursor:pointer;transition:.2s}
+.sug button:hover{border-color:var(--gold);background:#fffaf0}
+form{background:#fff;border-top:1px solid var(--line);padding:10px 18px}
+.row{display:flex;gap:8px}
+#q{flex:1;border:1px solid var(--line);border-radius:12px;padding:11px 14px;font:inherit;font-size:1rem}
+#q:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+#send{background:var(--gold);color:#2b2100;border:0;border-radius:12px;padding:0 20px;font:inherit;font-weight:700;cursor:pointer}
+#send:disabled{opacity:.5;cursor:wait}
+.note{font-size:.75rem;color:var(--mute);margin:6px 0 0;text-align:center}
+@media (prefers-reduced-motion:reduce){.wait{animation:none}.sug button{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>PayDesk AI</h1>
+  <p>स्टाफ की सैलरी और श्रम नियम, हिंदी में पूछिए</p>
+  <div class="when">
+    <label for="month">महीना</label><select id="month"></select>
+    <label for="year">साल</label><select id="year"></select>
+  </div>
+</div></header>
+
+<main id="chat" aria-live="polite"><div class="wrap">
+  <div id="hint">
+    <h2>क्या जानना है?</h2>
+    <div>नीचे से कोई सवाल चुनिए, या अपना लिखिए।</div>
+    <div class="sug" id="sug"></div>
+  </div>
+</div></main>
+
+<form id="f"><div class="wrap">
+  <div class="row">
+    <input id="q" autocomplete="off" placeholder="जैसे: PF की सीमा कितनी है?" aria-label="अपना सवाल लिखिए">
+    <button id="send" type="submit">पूछो</button>
+  </div>
+  <p class="note">यह जानकारी सिर्फ़ मदद के लिए है, कानूनी सलाह नहीं।</p>
+</div></form>
+
+<script>
+const $=s=>document.querySelector(s);
+const wrap=$('#chat .wrap'),box=$('#q'),btn=$('#send');
+const months=["जनवरी","फ़रवरी","मार्च","अप्रैल","मई","जून","जुलाई","अगस्त","सितंबर","अक्टूबर","नवंबर","दिसंबर"];
+const now=new Date();
+months.forEach((m,i)=>$('#month').add(new Option(m,i+1)));
+$('#month').value=now.getMonth()+1;
+for(let y=now.getFullYear();y>=now.getFullYear()-1;y--)$('#year').add(new Option(y,y));
+["PF की सीमा कितनी है?","ओवरटाइम का रेट क्या है?","ESI कितना कटता है?","रमेश की इस महीने की सैलरी कितनी बनी?"].forEach(t=>{
+  const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#sug').append(b);
+});
+function add(cls,text){
+  const d=document.createElement('div');d.className='msg '+cls;d.textContent=text;
+  wrap.append(d);$('#chat').scrollTop=$('#chat').scrollHeight;return d;
+}
+async function ask(q){
+  const hint=$('#hint');if(hint)hint.remove();
+  btn.disabled=true;add('me',q);
+  const w=add('bot wait','सोच रहा हूँ…');
+  try{
+    const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({question:q,year:+$('#year').value,month:+$('#month').value})});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();
+    w.className='msg bot';w.textContent=j.answer;
+    if(j.sources&&j.sources.length){
+      const s=document.createElement('div');s.className='src';s.append('स्रोत: ');
+      j.sources.forEach(x=>{const c=document.createElement('span');c.className='chip';c.textContent=x.topic.slice(0,60);s.append(c)});
+      w.append(s);
+    }
+  }catch(e){
+    w.className='msg bot';w.textContent='जवाब नहीं मिल पाया। एक बार देख लीजिए कि सर्वर चल रहा है, फिर दोबारा कोशिश कीजिए।';
+  }
+  btn.disabled=false;box.focus();$('#chat').scrollTop=$('#chat').scrollHeight;
+}
+$('#f').addEventListener('submit',e=>{
+  e.preventDefault();const q=box.value.trim();
+  if(!q||btn.disabled)return;box.value='';ask(q);
+});
+</script>
+</body>
+</html>
