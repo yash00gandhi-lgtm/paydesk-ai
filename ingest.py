@@ -5,7 +5,7 @@ from pgvector.psycopg import register_vector
 DB = "postgresql://paydesk:paydesk123@localhost:5433/paydesk"
 model = TextEmbedding("sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
 
-text = open("knowledge/pf_esi.txt", encoding="utf-8").read()
+text = open("knowledge/labour_rules.txt", encoding="utf-8").read()
 chunks = [c.strip() for c in text.split("\n\n") if c.strip()]
 
 with psycopg.connect(DB, autocommit=True) as conn:

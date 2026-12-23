@@ -104,11 +104,16 @@ def ask(data: AskIn, db: Session = Depends(get_db)):
     employees = db.query(models.Employee).all()
     summary = [calculate_salary(e.id, data.year, data.month, db) for e in employees]
     rules = search_rules(data.question)
+    rules_text = "\n".join(r["text"] for r in rules) or "कोई प्रासंगिक नियम नहीं मिला"
     system = (
         "तुम PayDesk AI हो, छोटे बिज़नेस मालिक के असिस्टेंट। "
         "सिर्फ़ नीचे दिए सैलरी डेटा और श्रम नियमों से, सरल हिंदी में जवाब दो। "
-        "जवाब न मिले तो साफ़ बोलो कि पता नहीं। "
+        "अगर सवाल श्रम नियमों (PF, ESI, ओवरटाइम, ग्रेच्युटी आदि) का है और नीचे नियम नहीं मिले, "
+        "तो साफ़ बोलो कि मेरे पास इसकी जानकारी नहीं है। अपने मन से नियम या आँकड़े मत बनाओ। "
         f"सैलरी डेटा: {summary} "
-        f"श्रम नियम: {rules}"
+        f"श्रम नियम: {rules_text}"
     )
-    return {"answer": ask_llm(system, data.question)}
+    return {
+        "answer": ask_llm(system, data.question),
+        "sources": [{"topic": r["topic"], "distance": r["distance"]} for r in rules],
+    }
